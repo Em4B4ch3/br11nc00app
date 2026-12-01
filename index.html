@@ -1268,7 +1268,69 @@
     initEvents();
   }
 
+  // Actualización automática del HTML publicado (sin gesto de refresco).
+  const scriptActualBrinco = document.currentScript;
+  function firmaBrinco(doc){
+    if(!doc.getElementById("tab-ultimo") || !doc.getElementById("tab-jugadas") || !doc.getElementById("tab-ruleta")) return "";
+    const script = Array.from(doc.scripts).find(s => !s.src && s.textContent.includes('const STORAGE_JUGADAS = "brinco_mis_jugadas_v1"') && /const ULTIMOS\s*=\s*\[/.test(s.textContent));
+    return script ? script.textContent.replace(/\r\n?/g,"\n") : "";
+  }
+  const firmaActualBrinco = scriptActualBrinco ? scriptActualBrinco.textContent.replace(/\r\n?/g,"\n") : "";
+  let actualizacionPendiente = null;
+  let consultaEnCurso = false, ultimaConsulta = 0, actualizando = false;
+  const llaveIntento = "brinco_actualizacion_intento_v1";
+  function huellaBrinco(t){
+    let h=2166136261;
+    for(let i=0;i<t.length;i++){h=Math.imul(h^t.charCodeAt(i),16777619);}
+    return (h>>>0).toString(16)+":"+t.length;
+  }
+  function aplicarActualizacionPendiente(){
+    if(!actualizacionPendiente || actualizando || document.hidden) return;
+    if($("tab-jugadas").classList.contains("active") || $("tab-ruleta").classList.contains("active")) return;
+    if(pickerSuspendidoPorCambioTab || Array.from(document.querySelectorAll(".modal-overlay")).some(el=>el.style.display==="flex")) return;
+    const pendiente=actualizacionPendiente;
+    const url=new URL(pendiente.url);
+    // El identificador de transición también evita bucles si sessionStorage no está disponible.
+    if(new URL(location.href).searchParams.get("_br_intento")===pendiente.id)return;
+    try{if(sessionStorage.getItem(llaveIntento)===pendiente.id)return;sessionStorage.setItem(llaveIntento,pendiente.id);}catch(e){}
+    url.searchParams.set("_br_intento",pendiente.id);
+    actualizando=true;
+    location.replace(url.href);
+  }
+  async function comprobarActualizacionBrinco(){
+    if(!/^https?:$/.test(location.protocol) || !firmaActualBrinco || document.hidden || actualizando || consultaEnCurso) return;
+    if(Date.now()-ultimaConsulta<15000){aplicarActualizacionPendiente();return;}
+    consultaEnCurso=true;ultimaConsulta=Date.now();
+    const url=new URL(location.href);url.hash="";url.searchParams.delete("_br_intento");url.searchParams.set("_brv",String(Date.now()));
+    const controller=typeof AbortController!=="undefined"?new AbortController():null;
+    const timeout=controller?setTimeout(()=>controller.abort(),12000):null;
+    try{
+      const res=await fetch(url.href,{cache:"no-store",credentials:"same-origin",signal:controller?controller.signal:undefined});
+      if(!res.ok || new URL(res.url||url.href).origin!==location.origin)return;
+      const contenido=await res.text();
+      const doc=new DOMParser().parseFromString(contenido,"text/html");
+      const nueva=firmaBrinco(doc);
+      if(!nueva)return; // conservar la app ante páginas de error
+      if(nueva===firmaActualBrinco){actualizacionPendiente=null;return;}
+      actualizacionPendiente={id:huellaBrinco(firmaActualBrinco)+">"+huellaBrinco(nueva),url:url.href};
+      aplicarActualizacionPendiente();
+    }catch(e){/* sin conexión: conservar la versión actual */}
+    finally{if(timeout)clearTimeout(timeout);consultaEnCurso=false;}
+  }
+  function iniciarActualizacionAutomatica(){
+    if(!/^https?:$/.test(location.protocol))return;
+    setTimeout(comprobarActualizacionBrinco,1200);
+    setInterval(comprobarActualizacionBrinco,120000);
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden)comprobarActualizacionBrinco();});
+    window.addEventListener("focus",comprobarActualizacionBrinco);
+    window.addEventListener("online",comprobarActualizacionBrinco);
+    window.addEventListener("pageshow",()=>{if(document.readyState==="complete")comprobarActualizacionBrinco();});
+    // Aplicar una actualización ya detectada al volver a una pantalla segura.
+    document.addEventListener("click",()=>{if(actualizacionPendiente)setTimeout(aplicarActualizacionPendiente,0);});
+  }
+
   iniciar();
+  iniciarActualizacionAutomatica();
 })();
 </script>
 </body>
