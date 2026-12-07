@@ -251,6 +251,8 @@
     outline: none;
   }
 
+  /* Sin gesto de recarga del navegador; desplazamiento normal conservado. */
+  html, body, .tab { overscroll-behavior-y: none; }
 </style>
 </head>
 <body>
@@ -523,6 +525,19 @@
 
   const ULTIMOS = [
     {
+      nro:"1383", fecha:"Domingo 06/12/2026", fechaCorta:"06/12/2026", proximo:"Domingo 13/12/2026", pozo:"Pozo a confirmar",
+      brinco:["00","01","04","08","10","22"], junior:["10","23","25","29","32","36"],
+      premiosBrinco:[
+        {aciertos:"6", ganadores:"Vacante*", premio:"-"},
+        {aciertos:"5", ganadores:"5", premio:"$ 1.382.428,81"},
+        {aciertos:"4", ganadores:"332", premio:"$ 6.870,50"},
+        {aciertos:"3", ganadores:"5.009", premio:"$ 2.080,44"},
+        {aciertos:"Estímulo", ganadores:"Vacante", premio:"-"}
+      ],
+      premiosJunior:[{aciertos:"5", ganadores:"6", premio:"$ 5.758.312,68", pozo:"$ 34.549.876,08"}],
+      nota:"*Dicho pozo pasa a incrementar el primer premio del concurso siguiente según artículo 33º del reglamento."
+    },
+    {
       nro:"1382", fecha:"Domingo 29/11/2026", fechaCorta:"29/11/2026", proximo:"Domingo 06/12/2026", pozo:"$ 900.000.000",
       brinco:["01","03","08","10","26","35"], junior:["01","10","13","14","26","35"],
       premiosBrinco:[
@@ -631,18 +646,6 @@
         {aciertos:"3", ganadores:"6.100", premio:"$ 1.500,00"}
       ],
       premiosJunior:[{aciertos:"5", ganadores:"9", premio:"$ 3.657.942,18", pozo:"$ 32.921.479,62"}],
-      nota:"*Dicho pozo pasa a incrementar el primer premio del concurso siguiente según artículo 33º del reglamento."
-    },
-    {
-      nro:"1373", fecha:"Domingo 27/09/2026", fechaCorta:"27/09/2026", proximo:"Domingo 04/10/2026", pozo:"$ 490.000.000",
-      brinco:["05","20","21","26","32","38"], junior:["02","04","11","23","28","35"],
-      premiosBrinco:[
-        {aciertos:"6", ganadores:"Vacante*", premio:"-"},
-        {aciertos:"5", ganadores:"7", premio:"$ 936.127,07"},
-        {aciertos:"4", ganadores:"225", premio:"$ 9.610,90"},
-        {aciertos:"3", ganadores:"4.150", premio:"$ 1.500,00"}
-      ],
-      premiosJunior:[{aciertos:"5", ganadores:"12", premio:"$ 2.729.513,90", pozo:"$ 32.754.166,83"}],
       nota:"*Dicho pozo pasa a incrementar el primer premio del concurso siguiente según artículo 33º del reglamento."
     }
   ];
@@ -1320,7 +1323,7 @@
   function iniciarActualizacionAutomatica(){
     if(!/^https?:$/.test(location.protocol))return;
     setTimeout(comprobarActualizacionBrinco,1200);
-    setInterval(comprobarActualizacionBrinco,120000);
+    setInterval(comprobarActualizacionBrinco,60000);
     document.addEventListener("visibilitychange",()=>{if(!document.hidden)comprobarActualizacionBrinco();});
     window.addEventListener("focus",comprobarActualizacionBrinco);
     window.addEventListener("online",comprobarActualizacionBrinco);
